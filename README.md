@@ -2,7 +2,7 @@
 
 为「中国移动」App 提供每日自动签到的 KernelSU 模块：**无界面、不亮屏、无常驻 App**，内置 iOS 风格 WebUI 配置页。
 
-> 模块版本：v1.0.8 · 作者：Suyaner · https://github.com/Suyaner/cmcc-daily-sign
+> 模块版本：v1.0.9 · 作者：Suyaner · https://github.com/Suyaner/cmcc-daily-sign
 
 ## 功能
 
@@ -22,7 +22,7 @@
 
 ## 安装
 
-1. 下载仓库中的 `dist/CMCC_Daily_Sign_v1.0.8.zip`，或自行执行 `./build.sh` 打包
+1. 下载仓库中的 `dist/CMCC_Daily_Sign_v1.0.9.zip`，或自行执行 `./build.sh` 打包
 2. KernelSU 管理器 → 模块 → 安装
 3. 重启手机
 4. 模块页点「打开」进入 WebUI
@@ -48,7 +48,10 @@ WebUI 页面包含：
   ```sh
   SIGN_TIME=00:01
   REFRESH_INTERVAL=30
+  PROVINCE=471
+  CITY=0471
   ```
+  `PROVINCE` / `CITY` 为手机号归属省份/城市代码（和官方 App 传入的 `provinceCode/cityCode` 一致）；其他省份请改成自己的，否则接口会报“省份参数不合法”。
 - `/data/adb/cmcc_sign/status.env`：心跳、登录与刷新状态、上次签到结果
 - `/data/adb/cmcc_sign/log.txt`：运行日志
 

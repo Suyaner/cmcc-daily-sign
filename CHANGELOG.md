@@ -1,5 +1,12 @@
 # 更新日志
 
+## v1.0.9
+
+- 修复签到失败（`domark fail` 空响应 / 302 到 `notice/403`、`netNonsupport`）：SSO 请求的 `provinceCode/cityCode` 必须是合法省份代码（实测 999 会报“省份参数不合法”并触发页面跳转）
+  - `provinceCode/cityCode` 改为从 `config.sh` 读取 `PROVINCE` / `CITY`，默认 471 / 0471
+  - `userCheckId` 实测不校验（占位 deadbeef 可通过），保留占位；`carrierOperator` 用 002
+  - 其他省份用户在 `config.sh` 里设置自己的 `PROVINCE=xxx` 和 `CITY=xxxx`
+
 ## v1.0.8
 
 - 修复页面读取不到完整内容（守护状态/心跳/登录状态不显示、日志只显示最后一行、当前版本不显示、保存签到时间后读回失败）：改用 kernelsu 官方库同款回调 API `ksu.exec(cmd, options, callback)` 获取完整 stdout

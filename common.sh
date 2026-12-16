@@ -32,7 +32,11 @@ load_config() {
   default_config
   SIGN_TIME=00:01
   REFRESH_INTERVAL=30
+  PROVINCE=471
+  CITY=0471
   . "$CONFIG" 2>/dev/null
+  case "$PROVINCE" in ''|*[!0-9]*) PROVINCE=471 ;; esac
+  case "$CITY" in ''|*[!0-9]*) CITY=0471 ;; esac
   case "$SIGN_TIME" in
     [01][0-9]:[0-5][0-9]|2[0-3]:[0-5][0-9]) ;;
     *) SIGN_TIME=00:01 ;;
@@ -97,7 +101,7 @@ sso_login() {
   if [ -z "$login_path" ]; then SSO_MSG="loginPath parse fail"; return 1; fi
   if [ ! -f "$TOKEN_FILE" ]; then SSO_MSG="no token file"; return 1; fi
   TOKEN=$(cat "$TOKEN_FILE")
-  body='{"jwtToken":"","token":"'"$TOKEN"'","provinceCode":"999","cityCode":"9999","userCheckId":"deadbeef","carrierOperator":"009","appVersionCode":"12.5.6","took":32}'
+  body='{"jwtToken":"","token":"'"$TOKEN"'","provinceCode":"$PROVINCE","cityCode":"$CITY","userCheckId":"deadbeef","carrierOperator":"002","appVersionCode":"12.5.6","took":32}'
   resp=$($CURL -sS -A "$UA" --max-time 30 -b "$JAR" -c "$JAR" \
     -H "Content-Type: application/json;charset=UTF-8" \
     -H "Origin: https://wx.10086.cn" \

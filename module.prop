@@ -1,7 +1,7 @@
 id=cmcc_sign
 name=CMCC Daily Sign
-version=1.0.8
-versionCode=108
+version=1.0.9
+versionCode=109
 author=Suyaner
 description=中国移动APP自动签到
 webui=1

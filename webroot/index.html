@@ -54,7 +54,7 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
 
 <header>
   <h1>自动签到</h1>
-  <span class="ver">v1.0.1</span>
+  <span class="ver" id="headVer">v1.0.2</span>
 </header>
 
 <div class="section-title">运行状态</div>
@@ -94,8 +94,20 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
   </div>
 </div>
 
-<p class="note">中国移动 APP 自动签到</p>
-<div class="foot">KernelSU WebUI · 模块版本 1.0.1</div>
+<div class="section-title">更新与关于</div>
+<div class="card">
+  <div class="row"><span class="lbl">当前版本</span><span class="val" id="curVerVal">—</span></div>
+  <div class="row"><span class="lbl">最新版本</span><span class="val" id="latestVer">—</span></div>
+  <div class="row"><span class="lbl">作者</span><span class="val">Suyaner</span></div>
+  <div class="row"><span class="lbl">仓库地址</span><span class="val"><a href="#" onclick="openUrl('https://github.com/Suyaner/cmcc-daily-sign');return false" style="color:var(--blue);text-decoration:none">github.com/Suyaner/cmcc-daily-sign</a></span></div>
+  <div class="btns">
+    <button id="btnUpdate" onclick="checkUpdate(true)">检查更新</button>
+    <button id="btnDownload" class="primary" style="display:none" onclick="openUpdate()">查看新版本</button>
+  </div>
+</div>
+
+<p class="note">中国移动 APP 自动签到 · by Suyaner</p>
+<div class="foot">KernelSU WebUI · 模块版本 <span id="footVer">1.0.2</span></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -109,6 +121,9 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
   };
   var cfg = { SIGN_TIME: '00:01', REFRESH_INTERVAL: 30 };
   var busy = false;
+  var currentVersion = '1.0.2';
+  var latestVersion = '';
+  var latestUrl = '';
 
   function $(id){ return document.getElementById(id); }
   function toast(msg){
@@ -257,6 +272,71 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
     });
   }
 
+  function cmpVer(a, b){
+    var x = String(a).replace(/^v/i, '').split('.');
+    var y = String(b).replace(/^v/i, '').split('.');
+    var n = Math.max(x.length, y.length);
+    for (var i = 0; i < n; i++) {
+      var xi = parseInt(x[i] || '0', 10) || 0;
+      var yi = parseInt(y[i] || '0', 10) || 0;
+      if (xi !== yi) return xi > yi ? 1 : -1;
+    }
+    return 0;
+  }
+
+  function openUrl(url){
+    ksuExec("am start -a android.intent.action.VIEW -d '" + url + "' >/dev/null 2>&1").then(function(r){
+      if (r && r.errno !== 0) toast(url);
+    });
+  }
+
+  function loadVersion(){
+    return ksuExec('cat /data/adb/modules/cmcc_sign/module.prop 2>/dev/null').then(function(r){
+      var m = parseEnv(r.stdout);
+      if (m.version) {
+        currentVersion = m.version;
+        $('headVer').textContent = 'v' + currentVersion;
+        $('curVerVal').textContent = 'v' + currentVersion;
+        $('footVer').textContent = currentVersion;
+      }
+    });
+  }
+
+  function checkUpdate(manual){
+    if (manual) toast('检查更新中…');
+    return ksuExec('curl -sS --max-time 15 https://raw.githubusercontent.com/Suyaner/cmcc-daily-sign/main/update.json 2>/dev/null').then(function(r){
+      var j = null;
+      try { j = JSON.parse(r.stdout); } catch (e) {}
+      if (j && j.version) return j;
+      return ksuExec('curl -sS --max-time 15 -H "Accept: application/vnd.github+json" https://api.github.com/repos/Suyaner/cmcc-daily-sign/tags 2>/dev/null').then(function(r2){
+        var a = null;
+        try { a = JSON.parse(r2.stdout); } catch (e) {}
+        if (Array.isArray(a) && a.length && a[0].name) return { version: a[0].name };
+        return null;
+      });
+    }).then(function(j){
+      if (!j || !j.version) {
+        $('latestVer').textContent = '检查失败';
+        if (manual) toast('检查更新失败（网络）');
+        return;
+      }
+      latestVersion = String(j.version).replace(/^v/i, '');
+      latestUrl = j.zipUrl || '';
+      var c = cmpVer(latestVersion, currentVersion);
+      $('latestVer').textContent = 'v' + latestVersion + (c > 0 ? '（有新版本）' : (c === 0 ? '（已是最新）' : ''));
+      $('btnDownload').style.display = c > 0 ? '' : 'none';
+      if (manual) toast(c > 0 ? ('发现新版本 v' + latestVersion) : '已是最新版本');
+    });
+  }
+
+  function openUpdate(){
+    if (latestUrl) openUrl(latestUrl);
+    else openUrl('https://github.com/Suyaner/cmcc-daily-sign/releases');
+  }
+
+  window.openUrl = openUrl;
+  window.checkUpdate = checkUpdate;
+  window.openUpdate = openUpdate;
   window.saveConfig = saveConfig;
   window.doAction = doAction;
   window.loadLog = loadLog;
@@ -266,7 +346,7 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
     if (typeof ksu === 'undefined') {
       toast('请在 KernelSU 管理器中打开此页面');
     }
-    loadConfig().then(function(){ return Promise.all([loadStatus(), loadLog()]); });
+    loadConfig().then(function(){ return Promise.all([loadStatus(), loadLog(), loadVersion()]); }).then(function(){ return checkUpdate(false); });
     setInterval(function(){
       if (!busy) loadStatus();
     }, 3000);

@@ -2,7 +2,7 @@
 
 为「中国移动」App 提供每日自动签到的 KernelSU 模块：**无界面、不亮屏、无常驻 App**，内置 iOS 风格 WebUI 配置页。
 
-> 模块版本：v1.0.1
+> 模块版本：v1.0.2 · 作者：Suyaner · https://github.com/Suyaner/cmcc-daily-sign
 
 ## 功能
 
@@ -12,6 +12,7 @@
 - 日志查看（WebUI 内实时刷新）
 - 每日签到时间、会话刷新间隔均可自定义
 - WebUI 配置页（在 KernelSU 管理器模块页点「打开」）
+- GitHub 更新检测（WebUI 内「检查更新」，以及 `module.prop` 的 `updateJson` 供 KernelSU 管理器检测更新）
 
 ## 环境要求
 
@@ -21,7 +22,7 @@
 
 ## 安装
 
-1. 下载仓库中的 `dist/CMCC_Daily_Sign_v1.0.1.zip`，或自行执行 `./build.sh` 打包
+1. 下载仓库中的 `dist/CMCC_Daily_Sign_v1.0.2.zip`，或自行执行 `./build.sh` 打包
 2. KernelSU 管理器 → 模块 → 安装
 3. 重启手机
 4. 模块页点「打开」进入 WebUI
@@ -39,6 +40,7 @@ WebUI 页面包含：
 | 操作 | 检测登录、刷新会话、立即签到 |
 | 设置 | 每日签到时间（默认 00:01）、会话刷新间隔（分钟，默认 30，范围 5–1440） |
 | 日志 | 最近日志，支持刷新 / 清空 |
+| 更新与关于 | 当前版本、最新版本（GitHub 检查）、作者、仓库地址、检查更新 / 查看新版本 |
 
 ### 配置与状态文件
 
@@ -78,6 +80,22 @@ build.sh         打包脚本
 - 依赖 App 内部组件 `com.water.richprocess.MyAuthService` 及 WebView Cookies 存储格式，App 大版本升级后可能需要适配
 - 活动页 ID、`channelId`、UA 中的 App 版本号（`12.5.6`）为当前版本取值，不同版本/地区可能需要调整
 - 如签到失败，可查看 `/data/adb/cmcc_sign/log.txt` 中的 `sso fail` / `extract cookie fail`
+
+## 更新检测
+
+- WebUI：「更新与关于」区块自动检查（读取 `update.json`，失败时回退 GitHub Tags API），显示「已是最新 / 有新版本 / 检查失败」，有新版本时出现「查看新版本」按钮
+- KernelSU 管理器：`module.prop` 中的 `updateJson` 指向仓库 `update.json`，管理器可按 Magisk/KernelSU 的 updateJson 规范提示更新
+- 发布新版本的流程：
+  1. 修改 `module.prop` 的 `version` 和 `versionCode`
+  2. 修改 `update.json` 的 `version`、`versionCode`、`zipUrl`（指向 `dist/` 中的新 zip）
+  3. 运行 `./build.sh`，把新 zip 放进 `dist/`
+  4. 更新 `CHANGELOG.md`
+  5. `git add -A && git commit -m "Release vX.Y.Z" && git tag vX.Y.Z && git push && git push --tags`
+
+## 作者与仓库
+
+- 作者：Suyaner
+- 仓库：https://github.com/Suyaner/cmcc-daily-sign
 
 ## License
 

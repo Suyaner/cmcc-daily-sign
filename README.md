@@ -2,7 +2,7 @@
 
 为「中国移动」App 提供每日自动签到的 KernelSU 模块：**无界面、不亮屏、无常驻 App**，内置 iOS 风格 WebUI 配置页。
 
-> 模块版本：v1.0.6 · 作者：Suyaner · https://github.com/Suyaner/cmcc-daily-sign
+> 模块版本：v1.0.7 · 作者：Suyaner · https://github.com/Suyaner/cmcc-daily-sign
 
 ## 功能
 
@@ -22,7 +22,7 @@
 
 ## 安装
 
-1. 下载仓库中的 `dist/CMCC_Daily_Sign_v1.0.6.zip`，或自行执行 `./build.sh` 打包
+1. 下载仓库中的 `dist/CMCC_Daily_Sign_v1.0.7.zip`，或自行执行 `./build.sh` 打包
 2. KernelSU 管理器 → 模块 → 安装
 3. 重启手机
 4. 模块页点「打开」进入 WebUI
@@ -67,6 +67,7 @@ module.prop      模块信息
 service.sh       开机启动守护进程（KernelSU/Magisk）
 daemon.sh        调度：心跳、按间隔 refresh、到点 sign
 cmcc_sign.sh     中国移动业务：refresh / check / sign
+update_check.sh  GitHub 多源版本检测（取最高版本写 upd_ver）
 common.sh        公共库：配置、状态、日志、会话刷新、SSO、API
 webroot/index.html  iOS 风格 WebUI 配置页
 build.sh         打包脚本
@@ -83,7 +84,7 @@ build.sh         打包脚本
 
 ## 更新检测
 
-- WebUI：「更新与关于」区块检查更新（后台进程并发抓取多个源：gh-proxy 代理的 GitHub Tags Atom（即时）、jsDelivr `@latest`、gh-proxy raw、ghproxy、gh-proxy 代理的 Tags API、raw 兜底；XML/JSON 统一解析后取最高版本；无需 VPN；超时约 30 秒），显示「已是最新 / 有新版本 / 检查失败」，有新版本时出现「查看新版本」按钮；打开页面本身不发起外部请求，不挂 VPN 也能立即显示面板
+- WebUI：「更新与关于」区块检查更新（`update_check.sh` 后台抓取 gh-proxy 的 GitHub Tags Atom、jsDelivr `@latest`、gh-proxy raw、ghproxy、gh-proxy 的 Tags API、raw 兜底，用 grep/sed/sort -V 取最高版本写入 `upd_ver`；页面只轮询小文件；无需 VPN；超时约 30 秒），显示「已是最新 / 有新版本 / 检查失败」，有新版本时出现「查看新版本」按钮；打开页面本身不发起外部请求，不挂 VPN 也能立即显示面板
 - KernelSU 管理器：`module.prop` 中的 `updateJson` 指向 `https://gh-proxy.com/https://raw.githubusercontent.com/Suyaner/cmcc-daily-sign/main/update.json`（免 VPN 可达，镜像缓存约数分钟）；`update.json` 的 `zipUrl` 走 gh-proxy 镜像下载
 - 发布新版本的流程：
   1. 修改 `module.prop` 的 `version` 和 `versionCode`

@@ -1,5 +1,11 @@
 # 更新日志
 
+## v1.0.7
+
+- 修复重启后守护进程未启动：`service.sh` 不再只用 `kill -0 <pid>` 判断（重启后 PID 被别的进程复用会误判为已运行），改为检查 `/proc/<pid>/cmdline` 是否为 `cmcc_sign/daemon`；守护自己写 `daemon.pid`
+- 修复「检查更新」失败：版本抓取与聚合移到 `update_check.sh`（curl + grep/sed + sort -V 取最高），页面只读取很小的 `upd_ver` / `upd.done` 文件，避免 WebUI 桥大段 stdout 解析问题；新增 `update_check.sh` 打包进 zip
+- `module.prop` / `update.json` 版本升至 1.0.7
+
 ## v1.0.6
 
 - 更新检测新增 GitHub Tags Atom 源（`github.com/.../tags.atom` 经 gh-proxy），可即时拿到最新 tag，不依赖镜像缓存；XML 与 JSON 源统一按版本号取最高

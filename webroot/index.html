@@ -54,7 +54,7 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
 
 <header>
   <h1>自动签到</h1>
-  <span class="ver" id="headVer">v1.0.6</span>
+  <span class="ver" id="headVer">v1.0.7</span>
 </header>
 
 <div class="section-title">运行状态</div>
@@ -107,7 +107,7 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
 </div>
 
 <p class="note">中国移动 APP 自动签到 · by Suyaner</p>
-<div class="foot">KernelSU WebUI · 模块版本 <span id="footVer">1.0.6</span></div>
+<div class="foot">KernelSU WebUI · 模块版本 <span id="footVer">1.0.7</span></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -121,7 +121,7 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
   };
   var cfg = { SIGN_TIME: '00:01', REFRESH_INTERVAL: 30 };
   var busy = false;
-  var currentVersion = '1.0.6';
+  var currentVersion = '1.0.7';
   var latestVersion = '';
   var latestUrl = '';
 
@@ -302,16 +302,9 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
     });
   }
 
-  var UPDATE_URLS = [
-    'https://gh-proxy.com/https://github.com/Suyaner/cmcc-daily-sign/tags.atom',
-    'https://fastly.jsdelivr.net/gh/Suyaner/cmcc-daily-sign@latest/update.json',
-    'https://gh-proxy.com/https://raw.githubusercontent.com/Suyaner/cmcc-daily-sign/main/update.json',
-    'https://ghproxy.net/https://raw.githubusercontent.com/Suyaner/cmcc-daily-sign/main/update.json',
-    'https://gh-proxy.com/https://api.github.com/repos/Suyaner/cmcc-daily-sign/tags?per_page=100',
-    'https://raw.githubusercontent.com/Suyaner/cmcc-daily-sign/main/update.json'
-  ];
   var updTimer = null;
   var UPD_DIR = '/data/adb/cmcc_sign/';
+  var MOD_DIR = '/data/adb/modules/cmcc_sign/';
   var ZIP_BASE = 'https://gh-proxy.com/https://raw.githubusercontent.com/Suyaner/cmcc-daily-sign/main/dist/CMCC_Daily_Sign_v';
 
   function applyUpdateInfo(manual, j){
@@ -331,9 +324,9 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
   function checkUpdate(manual){
     if (manual) toast('检查更新中…');
     if (updTimer) { clearInterval(updTimer); updTimer = null; }
-    ksuExec('rm -f ' + UPD_DIR + 'upd_*.json ' + UPD_DIR + 'upd.done');
-    var list = UPDATE_URLS.map(function(u){ return "'" + u + "'"; }).join(' ');
-    ksuExec("( i=0; for u in " + list + "; do curl -fsS --connect-timeout 2 --max-time 5 -o " + UPD_DIR + "upd_$i.json \"$u\" 2>/dev/null || rm -f " + UPD_DIR + "upd_$i.json; i=$((i+1)); done; echo 1 > " + UPD_DIR + "upd.done ) >/dev/null 2>&1 &");
+    ksuExec('rm -f ' + UPD_DIR + 'upd_ver ' + UPD_DIR + 'upd.done');
+    // 版本抓取与聚合全部在后台脚本里完成，页面只轮询很小的结果文件
+    ksuExec('( sh ' + MOD_DIR + 'update_check.sh ) >/dev/null 2>&1 &');
     var ticks = 0;
     updTimer = setInterval(function(){
       ticks++;
@@ -347,38 +340,14 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
           return;
         }
         clearInterval(updTimer); updTimer = null;
-        ksuExec('for f in ' + UPD_DIR + 'upd_*.json; do echo "@@@"$f; cat "$f"; echo; done 2>/dev/null').then(function(r2){
-          var best = null;
-          String(r2.stdout || '').split('@@@').forEach(function(sec){
-            var i = sec.indexOf('\n');
-            if (i < 0) return;
-            var body = sec.slice(i + 1).trim();
-            if (body.charAt(0) === '<') {
-              var re = /<entry>[\s\S]*?<title>([^<]+)<\/title>/g, m, ac = null;
-              while ((m = re.exec(body))) {
-                var av = String(m[1]).trim().replace(/^v/i, '');
-                if (/^\d+(\.\d+)*$/.test(av) && (!ac || cmpVer(av, ac.version) > 0)) ac = { version: av, zipUrl: '' };
-              }
-              if (ac && (!best || cmpVer(ac.version, best.version) > 0)) best = ac;
-              return;
-            }
-            var j = null;
-            try { j = JSON.parse(body); } catch (e) {}
-            if (!j) return;
-            var cand = null;
-            if (Array.isArray(j)) {
-              j.forEach(function(item){
-                if (item && item.name) {
-                  var v = String(item.name).replace(/^v/i, '');
-                  if (!cand || cmpVer(v, cand.version) > 0) cand = { version: v, zipUrl: '' };
-                }
-              });
-            } else if (j.version) {
-              cand = { version: String(j.version), zipUrl: j.zipUrl || '' };
-            }
-            if (cand && (!best || cmpVer(cand.version, best.version) > 0)) best = cand;
-          });
-          applyUpdateInfo(manual, best);
+        ksuExec('cat ' + UPD_DIR + 'upd_ver 2>/dev/null').then(function(r2){
+          var v = String(r2.stdout || '').trim();
+          if (!/^\d+(\.\d+)*$/.test(v)) {
+            $('latestVer').textContent = '检查失败';
+            if (manual) toast('检查更新失败');
+            return;
+          }
+          applyUpdateInfo(manual, { version: v });
         });
       });
     }, 500);

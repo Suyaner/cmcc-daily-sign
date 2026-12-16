@@ -2,7 +2,7 @@
 
 为「中国移动」App 提供每日自动签到的 KernelSU 模块：**无界面、不亮屏、无常驻 App**，内置 iOS 风格 WebUI 配置页。
 
-> 模块版本：v1.0.3 · 作者：Suyaner · https://github.com/Suyaner/cmcc-daily-sign
+> 模块版本：v1.0.4 · 作者：Suyaner · https://github.com/Suyaner/cmcc-daily-sign
 
 ## 功能
 
@@ -22,7 +22,7 @@
 
 ## 安装
 
-1. 下载仓库中的 `dist/CMCC_Daily_Sign_v1.0.3.zip`，或自行执行 `./build.sh` 打包
+1. 下载仓库中的 `dist/CMCC_Daily_Sign_v1.0.4.zip`，或自行执行 `./build.sh` 打包
 2. KernelSU 管理器 → 模块 → 安装
 3. 重启手机
 4. 模块页点「打开」进入 WebUI
@@ -83,8 +83,8 @@ build.sh         打包脚本
 
 ## 更新检测
 
-- WebUI：「更新与关于」区块检查更新（后台进程抓取 `update.json`，镜像优先、无需 VPN，超时约 25 秒），显示「已是最新 / 有新版本 / 检查失败」，有新版本时出现「查看新版本」按钮；打开页面本身不发起外部请求，不挂 VPN 也能立即显示面板
-- KernelSU 管理器：`module.prop` 中的 `updateJson` 指向镜像上的 `update.json`，管理器可按 Magisk/KernelSU 的 updateJson 规范提示更新
+- WebUI：「更新与关于」区块检查更新（后台进程抓取 `update.json`；优先 jsDelivr `@latest`，其次 gh-proxy / ghproxy / jsDelivr 主分支镜像，无需 VPN；超时约 25 秒），显示「已是最新 / 有新版本 / 检查失败」，有新版本时出现「查看新版本」按钮；打开页面本身不发起外部请求，不挂 VPN 也能立即显示面板
+- KernelSU 管理器：`module.prop` 中的 `updateJson` 指向 `https://fastly.jsdelivr.net/gh/Suyaner/cmcc-daily-sign@latest/update.json`（jsDelivr 解析最新 tag），管理器可按 updateJson 规范提示更新；`update.json` 的 `zipUrl` 走 gh-proxy 镜像下载
 - 发布新版本的流程：
   1. 修改 `module.prop` 的 `version` 和 `versionCode`
   2. 修改 `update.json` 的 `version`、`versionCode`、`zipUrl`（指向 `dist/` 中的新 zip）

@@ -1,6 +1,6 @@
 {
-  "version": "1.0.3",
-  "versionCode": 103,
-  "zipUrl": "https://gh-proxy.com/https://raw.githubusercontent.com/Suyaner/cmcc-daily-sign/main/dist/CMCC_Daily_Sign_v1.0.3.zip",
-  "changelog": "https://gh-proxy.com/https://raw.githubusercontent.com/Suyaner/cmcc-daily-sign/main/CHANGELOG.md"
+  "version": "1.0.4",
+  "versionCode": 104,
+  "zipUrl": "https://gh-proxy.com/https://raw.githubusercontent.com/Suyaner/cmcc-daily-sign/main/dist/CMCC_Daily_Sign_v1.0.4.zip",
+  "changelog": "https://fastly.jsdelivr.net/gh/Suyaner/cmcc-daily-sign@latest/CHANGELOG.md"
 }

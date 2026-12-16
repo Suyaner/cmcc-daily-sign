@@ -1,5 +1,10 @@
 # 更新日志
 
+## v1.0.4
+
+- 更新检测/管理器更新源改用 jsDelivr `@latest`（免 VPN 直连、跟随最新 tag），镜像顺序调整
+- `update.json` 的 `zipUrl` 指向 v1.0.4 包，`changelog` 改用 jsDelivr 链接
+
 ## v1.0.3
 
 - 修复不挂 VPN 时配置面板打不开：页面打开时不再同步请求 GitHub（KernelSU 的 `ksu.exec` 是同步阻塞调用，原自动检查会卡住首屏约 15 秒）

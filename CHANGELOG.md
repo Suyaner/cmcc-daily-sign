@@ -1,5 +1,10 @@
 # 更新日志
 
+## v1.0.6
+
+- 更新检测新增 GitHub Tags Atom 源（`github.com/.../tags.atom` 经 gh-proxy），可即时拿到最新 tag，不依赖镜像缓存；XML 与 JSON 源统一按版本号取最高
+- 修复多源聚合中 XML atom feed 的解析
+
 ## v1.0.5
 
 - WebUI 更新检测改为多源抓取并取最高版本（jsDelivr @latest、gh-proxy raw、ghproxy、GitHub Tags API、raw 兜底），避免单个镜像缓存旧版导致误报

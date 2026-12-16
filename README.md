@@ -1,0 +1,84 @@
+# 中国移动 App 自动签到（KernelSU 模块）
+
+为「中国移动」App 提供每日自动签到的 KernelSU 模块：**无界面、不亮屏、无常驻 App**，内置 iOS 风格 WebUI 配置页。
+
+> 模块版本：v1.0.1
+
+## 功能
+
+- 每日定时自动签到（默认 `00:01`，可自定义）
+- 后台静默刷新登录会话（调用 App 的 `MyAuthService`，不弹界面、不切前台）
+- 登录状态监测、刷新状态监测、运行状态心跳
+- 日志查看（WebUI 内实时刷新）
+- 每日签到时间、会话刷新间隔均可自定义
+- WebUI 配置页（在 KernelSU 管理器模块页点「打开」）
+
+## 环境要求
+
+- KernelSU（已 root）
+- 手机已安装「中国移动」App 并保持登录状态
+- Android 10 及以上（需系统自带 `curl` / `toybox`）
+
+## 安装
+
+1. 下载 Release 中的 zip，或自行执行 `./build.sh` 打包
+2. KernelSU 管理器 → 模块 → 安装
+3. 重启手机
+4. 模块页点「打开」进入 WebUI
+
+> Magisk 用户：`service.sh` 仍会开机运行，但 Magisk 管理器没有内置 WebUI，需要 MMRL 等支持 WebUI 的管理器才能打开配置页。
+
+## 使用
+
+WebUI 页面包含：
+
+| 区块 | 内容 |
+| --- | --- |
+| 运行状态 | 守护进程状态（心跳）、上次心跳、今日签到、上次签到 |
+| 登录 / 刷新监测 | 登录状态（有效/无效/未知）、上次检测、上次刷新及结果、刷新间隔 |
+| 操作 | 检测登录、刷新会话、立即签到 |
+| 设置 | 每日签到时间（默认 00:01）、会话刷新间隔（分钟，默认 30，范围 5–1440） |
+| 日志 | 最近日志，支持刷新 / 清空 |
+
+### 配置与状态文件
+
+- `/data/adb/cmcc_sign/config.sh`
+  ```sh
+  SIGN_TIME=00:01
+  REFRESH_INTERVAL=30
+  ```
+- `/data/adb/cmcc_sign/status.env`：心跳、登录与刷新状态、上次签到结果
+- `/data/adb/cmcc_sign/log.txt`：运行日志
+
+## 工作原理
+
+1. `am start-service` 启动 App 的 `com.water.richprocess.MyAuthService`，让 App 在后台自动刷新登录会话（不是 Activity，不亮屏、不切前台）
+2. 用 `toybox strings` 从 App 的 WebView Cookies 数据库提取 `.10086.cn` 会话（`JSESSIONID` / `UID` / `Comment` / `ticketID`）
+3. 若 App 不在前台，`am force-stop` 结束 App，避免后台常驻
+4. 用该会话 cookie 调用 SSO 接口换取 H5 会话，再调用签到接口 `domark` 完成签到
+5. 守护进程每 30 秒更新心跳，按设置的时间/间隔执行
+
+## 代码结构
+
+```
+module.prop      模块信息
+service.sh       开机启动守护进程（KernelSU/Magisk）
+daemon.sh        调度：心跳、按间隔 refresh、到点 sign
+cmcc_sign.sh     中国移动业务：refresh / check / sign
+common.sh        公共库：配置、状态、日志、会话刷新、SSO、API
+webroot/index.html  iOS 风格 WebUI 配置页
+build.sh         打包脚本
+```
+
+后续扩展其他 App 自动签到：新增一个 `xxx_sign.sh`（实现 `refresh` / `check` / `sign` 三个模式），在 `daemon.sh` 里按同样方式调度，并在 `webroot/index.html` 增加对应分区即可；配置、状态、日志格式可复用 `common.sh`。
+
+## 兼容性与说明
+
+- 仅在本机读取 App 会话 cookie，不上传任何数据、不包含账号密码
+- 依赖 App 内部组件 `com.water.richprocess.MyAuthService` 及 WebView Cookies 存储格式，App 大版本升级后可能需要适配
+- 活动页 ID、`channelId`、UA 中的 App 版本号（`12.5.6`）为当前版本取值，不同版本/地区可能需要调整
+- 如签到失败，可查看 `/data/adb/cmcc_sign/log.txt` 中的 `sso fail` / `extract cookie fail`
+
+## License
+
+MIT

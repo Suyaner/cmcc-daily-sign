@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>自动签到</title>
+<style>
+:root{
+  --bg:#f2f2f7; --card:#ffffff; --text:#000000; --sub:#8e8e93; --sep:#e5e5ea;
+  --blue:#007aff; --green:#34c759; --red:#ff3b30; --orange:#ff9500; --chip:#f2f2f7;
+  --field:#f2f2f7;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#000000; --card:#1c1c1e; --text:#ffffff; --sub:#98989f; --sep:#38383a;
+    --chip:#2c2c2e; --field:#2c2c2e;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif;font-size:15px;line-height:1.4;padding-bottom:40px}
+header{padding:18px 20px 6px;display:flex;align-items:baseline;gap:8px}
+h1{font-size:28px;font-weight:700;margin:0;letter-spacing:.2px}
+.ver{font-size:12px;color:var(--sub);font-weight:600}
+.section-title{font-size:13px;color:var(--sub);margin:20px 28px 6px;font-weight:600}
+.card{background:var(--card);border-radius:16px;margin:10px 16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;min-height:46px}
+.row + .row{border-top:1px solid var(--sep)}
+.lbl{color:var(--text);flex:1 1 auto}
+.val{color:var(--sub);text-align:right;font-variant-numeric:tabular-nums;font-size:14px;word-break:break-all;flex:1 1 auto}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--sub);vertical-align:middle}
+.dot.green{background:var(--green)} .dot.red{background:var(--red)} .dot.orange{background:var(--orange)}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.chip.ok{color:#1c7c2e;background:rgba(52,199,89,.15)}
+.chip.bad{color:#c22a20;background:rgba(255,59,48,.14)}
+.chip.unk{color:#8e8e93;background:var(--chip)}
+.btns{display:flex;gap:10px;padding:12px 16px;flex-wrap:wrap}
+button{font:inherit;border:0;border-radius:12px;padding:10px 14px;font-weight:600;background:var(--chip);color:var(--blue);flex:1 1 auto;cursor:pointer;min-height:42px}
+button.primary{background:var(--blue);color:#ffffff}
+button:active{opacity:.6}
+button:disabled{opacity:.4}
+input{font:inherit;border:0;background:transparent;color:var(--text);text-align:right;outline:none;font-variant-numeric:tabular-nums}
+input[type=time]{width:130px}
+input[type=number]{width:90px}
+.inputbox{background:var(--field);border-radius:8px;padding:6px 10px}
+pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.5;color:var(--sub);white-space:pre-wrap;word-break:break-all;max-height:260px;overflow:auto}
+.note{font-size:12px;color:var(--sub);margin:14px 28px}
+.toast{position:fixed;left:50%;bottom:36px;transform:translateX(-50%);background:rgba(0,0,0,.85);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:99;max-width:86vw;text-align:center}
+.toast.show{opacity:1}
+.foot{font-size:12px;color:var(--sub);text-align:center;margin-top:18px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>自动签到</h1>
+  <span class="ver">v1.0.1</span>
+</header>
+
+<div class="section-title">运行状态</div>
+<div class="card">
+  <div class="row"><span class="lbl">守护进程</span><span class="val"><span id="daemonDot" class="dot"></span><span id="daemonText">检测中…</span></span></div>
+  <div class="row"><span class="lbl">上次心跳</span><span class="val" id="heartbeat">—</span></div>
+  <div class="row"><span class="lbl">今日签到</span><span class="val" id="todaySign">—</span></div>
+  <div class="row"><span class="lbl">上次签到</span><span class="val" id="lastSign">—</span></div>
+</div>
+
+<div class="section-title">登录 / 刷新监测</div>
+<div class="card">
+  <div class="row"><span class="lbl">登录状态</span><span class="val"><span id="loginChip" class="chip unk">未知</span></span></div>
+  <div class="row"><span class="lbl">上次检测</span><span class="val" id="loginChecked">—</span></div>
+  <div class="row"><span class="lbl">上次刷新</span><span class="val" id="lastRefresh">—</span></div>
+  <div class="row"><span class="lbl">刷新间隔</span><span class="val" id="refreshInterval">—</span></div>
+  <div class="btns">
+    <button id="btnCheck" onclick="doAction('check')">检测登录</button>
+    <button id="btnRefresh" onclick="doAction('refresh')">刷新会话</button>
+    <button id="btnSign" class="primary" onclick="doAction('sign')">立即签到</button>
+  </div>
+</div>
+
+<div class="section-title">设置</div>
+<div class="card">
+  <div class="row"><span class="lbl">每日签到时间</span><span class="inputbox"><input id="signTime" type="time" value="00:01"></span></div>
+  <div class="row"><span class="lbl">会话刷新间隔（分钟）</span><span class="inputbox"><input id="interval" type="number" min="5" max="1440" step="1" value="30"></span></div>
+  <div class="btns"><button class="primary" onclick="saveConfig()">保存设置</button></div>
+</div>
+
+<div class="section-title">日志</div>
+<div class="card">
+  <pre class="log" id="log">加载中…</pre>
+  <div class="btns">
+    <button onclick="loadLog()">刷新日志</button>
+    <button onclick="clearLog()">清空日志</button>
+  </div>
+</div>
+
+<p class="note">中国移动 APP 自动签到</p>
+<div class="foot">KernelSU WebUI · 模块版本 1.0.1</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  var FILES = {
+    status: '/data/adb/cmcc_sign/status.env',
+    config: '/data/adb/cmcc_sign/config.sh',
+    log: '/data/adb/cmcc_sign/log.txt',
+    dir: '/data/adb/modules/cmcc_sign'
+  };
+  var cfg = { SIGN_TIME: '00:01', REFRESH_INTERVAL: 30 };
+  var busy = false;
+
+  function $(id){ return document.getElementById(id); }
+  function toast(msg){
+    var t = $('toast');
+    t.textContent = msg;
+    t.className = 'toast show';
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function(){ t.className = 'toast'; }, 2000);
+  }
+
+  // KernelSU WebUI bridge；兼容返回 string / object
+  function ksuExec(cmd){
+    if (typeof ksu === 'undefined' || !ksu || typeof ksu.exec !== 'function') {
+      return Promise.resolve({ errno: -1, stdout: '', stderr: 'ksu bridge unavailable' });
+    }
+    return Promise.resolve(ksu.exec(cmd)).then(function(r){
+      if (typeof r === 'string') {
+        try {
+          var j = JSON.parse(r);
+          if (j && typeof j === 'object') return j;
+        } catch (e) {}
+        return { errno: 0, stdout: r, stderr: '' };
+      }
+      return r || { errno: 0, stdout: '', stderr: '' };
+    }).catch(function(e){
+      return { errno: -1, stdout: '', stderr: String(e) };
+    });
+  }
+
+  function parseEnv(txt){
+    var o = {};
+    String(txt || '').split('\n').forEach(function(l){
+      var i = l.indexOf('=');
+      if (i > 0) o[l.slice(0, i)] = l.slice(i + 1);
+    });
+    return o;
+  }
+
+  function pad(n){ return n < 10 ? '0' + n : '' + n; }
+  function fmtTS(v){
+    var n = Number(v);
+    if (!n) return '—';
+    var d = new Date(n * 1000);
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' +
+      pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  }
+  function todayStr(){
+    var d = new Date();
+    return '' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
+  }
+
+  function setBusy(b){
+    busy = !!b;
+    ['btnCheck','btnRefresh','btnSign'].forEach(function(id){
+      var el = $(id); if (el) el.disabled = b;
+    });
+  }
+
+  function loadConfig(){
+    return ksuExec('cat ' + FILES.config + ' 2>/dev/null').then(function(r){
+      var o = parseEnv(r.stdout);
+      cfg.SIGN_TIME = o.SIGN_TIME || '00:01';
+      cfg.REFRESH_INTERVAL = Number(o.REFRESH_INTERVAL) || 30;
+      $('signTime').value = cfg.SIGN_TIME;
+      $('interval').value = cfg.REFRESH_INTERVAL;
+      $('refreshInterval').textContent = cfg.REFRESH_INTERVAL + ' 分钟';
+    });
+  }
+
+  function loadStatus(){
+    return Promise.all([
+      ksuExec('cat ' + FILES.status + ' 2>/dev/null'),
+      ksuExec('[ -f /data/adb/cmcc_sign/signed_' + todayStr() + ' ] && echo 1 || echo 0')
+    ]).then(function(arr){
+      var st = parseEnv(arr[0].stdout);
+      var signedFile = (arr[1].stdout || '').trim() === '1';
+      var now = Math.floor(Date.now() / 1000);
+
+      var hb = Number(st.heartbeat || 0);
+      var alive = hb > 0 && (now - hb) < 120;
+      $('daemonDot').className = 'dot ' + (alive ? 'green' : 'red');
+      $('daemonText').textContent = alive ? '运行中' : '未运行';
+      $('heartbeat').textContent = fmtTS(hb);
+
+      var ls = st.login_status || '';
+      var chip = $('loginChip');
+      if (ls === 'valid') { chip.className = 'chip ok'; chip.textContent = '有效'; }
+      else if (ls === 'invalid') { chip.className = 'chip bad'; chip.textContent = '无效'; }
+      else { chip.className = 'chip unk'; chip.textContent = '未知'; }
+      $('loginChecked').textContent = fmtTS(st.login_checked);
+
+      var lr = st.last_refresh;
+      $('lastRefresh').textContent = lr ? (fmtTS(lr) + (st.last_refresh_result ? ' · ' + st.last_refresh_result : '')) : '—';
+
+      var signedToday = signedFile || (st.last_sign_date === todayStr());
+      $('todaySign').textContent = signedToday ? '已签到' : '未签到';
+      $('lastSign').textContent = st.last_sign_result
+        ? (st.last_sign_result + (st.last_sign_ts ? ' · ' + fmtTS(st.last_sign_ts) : ''))
+        : '—';
+    });
+  }
+
+  function loadLog(){
+    return ksuExec('cat ' + FILES.log + ' 2>/dev/null').then(function(r){
+      var txt = r.stdout || '';
+      if (txt.length > 12000) txt = txt.slice(-12000);
+      var el = $('log');
+      el.textContent = txt || '（暂无日志）';
+      el.scrollTop = el.scrollHeight;
+    });
+  }
+
+  function clearLog(){
+    ksuExec(': > ' + FILES.log).then(function(){
+      toast('日志已清空');
+      loadLog();
+    });
+  }
+
+  function saveConfig(){
+    var t = $('signTime').value || '00:01';
+    var iv = parseInt($('interval').value, 10);
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) { toast('时间格式不正确'); return; }
+    if (!isFinite(iv) || iv < 5) iv = 5;
+    if (iv > 1440) iv = 1440;
+    var content = 'SIGN_TIME=' + t + '\nREFRESH_INTERVAL=' + iv + '\n';
+    var b64 = btoa(unescape(encodeURIComponent(content)));
+    ksuExec("mkdir -p /data/adb/cmcc_sign && echo '" + b64 + "' | base64 -d > " + FILES.config).then(function(r){
+      if (r.errno === 0) {
+        toast('设置已保存');
+        return loadConfig();
+      }
+      toast('保存失败');
+    });
+  }
+
+  function doAction(kind){
+    if (busy) return;
+    var names = { check: '检测登录', refresh: '刷新会话', sign: '立即签到' };
+    setBusy(true);
+    toast(names[kind] + '中…');
+    ksuExec('sh ' + FILES.dir + '/cmcc_sign.sh ' + kind).then(function(r){
+      toast(r.errno === 0 ? names[kind] + '完成' : names[kind] + '失败');
+      setBusy(false);
+      return Promise.all([loadStatus(), loadLog()]);
+    });
+  }
+
+  window.saveConfig = saveConfig;
+  window.doAction = doAction;
+  window.loadLog = loadLog;
+  window.clearLog = clearLog;
+
+  function boot(){
+    if (typeof ksu === 'undefined') {
+      toast('请在 KernelSU 管理器中打开此页面');
+    }
+    loadConfig().then(function(){ return Promise.all([loadStatus(), loadLog()]); });
+    setInterval(function(){
+      if (!busy) loadStatus();
+    }, 3000);
+    setInterval(function(){
+      if (!busy) loadLog();
+    }, 5000);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+</script>
+</body>
+</html>

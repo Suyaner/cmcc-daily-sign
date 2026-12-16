@@ -1,0 +1,16 @@
+# 构建产物
+*.zip
+
+# 运行期状态（不要提交）
+token.txt
+cookies.txt
+status.env
+config.sh
+log.txt
+signed_*
+
+# 编辑器
+.idea/
+.vscode/
+*.swp
+.DS_Store

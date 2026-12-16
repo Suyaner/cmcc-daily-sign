@@ -1,5 +1,11 @@
 # 更新日志
 
+## v1.0.8
+
+- 修复页面读取不到完整内容（守护状态/心跳/登录状态不显示、日志只显示最后一行、当前版本不显示、保存签到时间后读回失败）：改用 kernelsu 官方库同款回调 API `ksu.exec(cmd, options, callback)` 获取完整 stdout
+  - 原来用的单参 `ksu.exec(cmd)` 只返回 stdout 的最后一行，导致多行文件（status.env / config.sh / module.prop / log.txt）只解析到最后一行
+  - 同步修复：错误码 errno 现在通过回调真实返回，按钮操作与保存设置的失败判断也准确了
+
 ## v1.0.7
 
 - 修复重启后守护进程未启动：`service.sh` 不再只用 `kill -0 <pid>` 判断（重启后 PID 被别的进程复用会误判为已运行），改为检查 `/proc/<pid>/cmdline` 是否为 `cmcc_sign/daemon`；守护自己写 `daemon.pid`

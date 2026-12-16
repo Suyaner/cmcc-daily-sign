@@ -54,7 +54,7 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
 
 <header>
   <h1>自动签到</h1>
-  <span class="ver" id="headVer">v1.0.7</span>
+  <span class="ver" id="headVer">v1.0.8</span>
 </header>
 
 <div class="section-title">运行状态</div>
@@ -107,7 +107,7 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
 </div>
 
 <p class="note">中国移动 APP 自动签到 · by Suyaner</p>
-<div class="foot">KernelSU WebUI · 模块版本 <span id="footVer">1.0.7</span></div>
+<div class="foot">KernelSU WebUI · 模块版本 <span id="footVer">1.0.8</span></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -121,7 +121,7 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
   };
   var cfg = { SIGN_TIME: '00:01', REFRESH_INTERVAL: 30 };
   var busy = false;
-  var currentVersion = '1.0.7';
+  var currentVersion = '1.0.8';
   var latestVersion = '';
   var latestUrl = '';
 
@@ -135,21 +135,44 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
   }
 
   // KernelSU WebUI bridge；兼容返回 string / object
+  // 使用 kernelsu 官方库同款回调 API：ksu.exec(cmd, optionsJson, callbackName)
+  // 旧版单参 ksu.exec(cmd) 只返回 stdout 的最后一行，读多行文件会丢内容。
+  var ksCbSeq = 0;
   function ksuExec(cmd){
-    if (typeof ksu === 'undefined' || !ksu || typeof ksu.exec !== 'function') {
-      return Promise.resolve({ errno: -1, stdout: '', stderr: 'ksu bridge unavailable' });
-    }
-    return Promise.resolve(ksu.exec(cmd)).then(function(r){
-      if (typeof r === 'string') {
-        try {
-          var j = JSON.parse(r);
-          if (j && typeof j === 'object') return j;
-        } catch (e) {}
-        return { errno: 0, stdout: r, stderr: '' };
+    return new Promise(function(resolve){
+      if (typeof ksu === 'undefined' || !ksu || typeof ksu.exec !== 'function') {
+        resolve({ errno: -1, stdout: '', stderr: 'ksu bridge unavailable' });
+        return;
       }
-      return r || { errno: 0, stdout: '', stderr: '' };
-    }).catch(function(e){
-      return { errno: -1, stdout: '', stderr: String(e) };
+      var name = '__ksu_cb_' + Date.now() + '_' + (ksCbSeq++);
+      var settled = false;
+      var timer = setTimeout(function(){
+        if (settled) return;
+        settled = true;
+        try { delete window[name]; } catch (e) {}
+        resolve({ errno: -1, stdout: '', stderr: 'timeout' });
+      }, 120000);
+      window[name] = function(errno, stdout, stderr){
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        try { delete window[name]; } catch (e) {}
+        resolve({
+          errno: (typeof errno === 'number' ? errno : 0),
+          stdout: (stdout == null ? '' : String(stdout)),
+          stderr: (stderr == null ? '' : String(stderr))
+        });
+      };
+      try {
+        ksu.exec(cmd, '{}', name);
+      } catch (e) {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          try { delete window[name]; } catch (e2) {}
+          resolve({ errno: -1, stdout: '', stderr: String(e) });
+        }
+      }
     });
   }
 

@@ -1,5 +1,10 @@
 # 更新日志
 
+## v1.0.5
+
+- WebUI 更新检测改为多源抓取并取最高版本（jsDelivr @latest、gh-proxy raw、ghproxy、GitHub Tags API、raw 兜底），避免单个镜像缓存旧版导致误报
+- `module.prop` 的 `updateJson` 改用 gh-proxy raw 镜像（免 VPN 可访问，缓存约数分钟）
+
 ## v1.0.4
 
 - 更新检测/管理器更新源改用 jsDelivr `@latest`（免 VPN 直连、跟随最新 tag），镜像顺序调整

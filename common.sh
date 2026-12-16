@@ -96,12 +96,14 @@ refresh_session() {
 
 # SSO 换取 H5 会话；成功时设置 PAGE
 sso_login() {
+  # 每次 SSO 使用全新 cookie jar：旧的 QWHD_SESSION_TOKEN 会导致落地页 302 -> notice/403
+  rm -f "$JAR"
   html=$($CURL -sS -A "$UA" --max-time 30 "$LOGIN")
   login_path=$(printf '%s' "$html" | $SED -n "s/.*var loginPath = '\([^']*\)'.*/\1/p" | head -1)
   if [ -z "$login_path" ]; then SSO_MSG="loginPath parse fail"; return 1; fi
   if [ ! -f "$TOKEN_FILE" ]; then SSO_MSG="no token file"; return 1; fi
   TOKEN=$(cat "$TOKEN_FILE")
-  body='{"jwtToken":"","token":"'"$TOKEN"'","provinceCode":"$PROVINCE","cityCode":"$CITY","userCheckId":"deadbeef","carrierOperator":"002","appVersionCode":"12.5.6","took":32}'
+  body='{"jwtToken":"","token":"'"$TOKEN"'","provinceCode":"'"$PROVINCE"'","cityCode":"'"$CITY"'","userCheckId":"deadbeef","carrierOperator":"002","appVersionCode":"12.5.6","took":32}'
   resp=$($CURL -sS -A "$UA" --max-time 30 -b "$JAR" -c "$JAR" \
     -H "Content-Type: application/json;charset=UTF-8" \
     -H "Origin: https://wx.10086.cn" \

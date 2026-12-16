@@ -1,5 +1,10 @@
 # 更新日志
 
+## v1.0.10
+
+- 修复 v1.0.9 的 shell 引号错误（`"provinceCode":"$PROVINCE"` 未展开成变量值，导致仍被判省份不合法）；现在 `provinceCode/cityCode` 正确取 `config.sh` 的 `PROVINCE/CITY`（默认 471/0471）
+- 修复签到/检测失败返回 302 → `notice/403`：每次 `sso_login` 前清空 cookie jar，避免之前残留的旧 `QWHD_SESSION_TOKEN` 被带上导致被拒；实测清空后 `markstatus` 返回 SUCCESS，签到流程 rc=0
+
 ## v1.0.9
 
 - 修复签到失败（`domark fail` 空响应 / 302 到 `notice/403`、`netNonsupport`）：SSO 请求的 `provinceCode/cityCode` 必须是合法省份代码（实测 999 会报“省份参数不合法”并触发页面跳转）

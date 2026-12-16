@@ -12,7 +12,7 @@ done
 load_config
 cmd deviceidle whitelist +$PKG >/dev/null 2>&1
 cmd appops set $PKG RUN_ANY_IN_BACKGROUND allow >/dev/null 2>&1
-log "daemon start v1.0.9 pid=$$"
+log "daemon start v1.0.10 pid=$$"
 echo $$ > "$BASE/daemon.pid"
 
 while true; do
@@ -20,7 +20,7 @@ while true; do
   now=$($DATE +%s)
   set_status heartbeat "$now"
   set_status daemon_pid "$$"
-  set_status daemon_ver "1.0.9"
+  set_status daemon_ver "1.0.10"
 
   # 周期性刷新会话
   lr=$(get_status last_refresh)

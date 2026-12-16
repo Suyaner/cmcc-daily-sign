@@ -1,5 +1,7 @@
 # 中国移动 App 自动签到（KernelSU 模块）
 
+[使用说明（USAGE.md）](USAGE.md)
+
 为「中国移动」App 提供每日自动签到的 KernelSU 模块：**无界面、不亮屏、无常驻 App**，内置 iOS 风格 WebUI 配置页。
 
 > 模块版本：v1.0.10 · 作者：Suyaner · https://github.com/Suyaner/cmcc-daily-sign

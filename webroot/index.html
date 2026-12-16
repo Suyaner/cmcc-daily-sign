@@ -54,7 +54,7 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
 
 <header>
   <h1>自动签到</h1>
-  <span class="ver" id="headVer">v1.0.2</span>
+  <span class="ver" id="headVer">v1.0.3</span>
 </header>
 
 <div class="section-title">运行状态</div>
@@ -107,7 +107,7 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
 </div>
 
 <p class="note">中国移动 APP 自动签到 · by Suyaner</p>
-<div class="foot">KernelSU WebUI · 模块版本 <span id="footVer">1.0.2</span></div>
+<div class="foot">KernelSU WebUI · 模块版本 <span id="footVer">1.0.3</span></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -121,7 +121,7 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
   };
   var cfg = { SIGN_TIME: '00:01', REFRESH_INTERVAL: 30 };
   var busy = false;
-  var currentVersion = '1.0.2';
+  var currentVersion = '1.0.3';
   var latestVersion = '';
   var latestUrl = '';
 
@@ -302,31 +302,52 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
     });
   }
 
+  var UPDATE_URLS = [
+    'https://gh-proxy.com/https://raw.githubusercontent.com/Suyaner/cmcc-daily-sign/main/update.json',
+    'https://ghproxy.net/https://raw.githubusercontent.com/Suyaner/cmcc-daily-sign/main/update.json',
+    'https://fastly.jsdelivr.net/gh/Suyaner/cmcc-daily-sign@main/update.json',
+    'https://gcore.jsdelivr.net/gh/Suyaner/cmcc-daily-sign@main/update.json',
+    'https://raw.githubusercontent.com/Suyaner/cmcc-daily-sign/main/update.json'
+  ];
+  var updTimer = null;
+
   function checkUpdate(manual){
     if (manual) toast('检查更新中…');
-    return ksuExec('curl -sS --max-time 15 https://raw.githubusercontent.com/Suyaner/cmcc-daily-sign/main/update.json 2>/dev/null').then(function(r){
-      var j = null;
-      try { j = JSON.parse(r.stdout); } catch (e) {}
-      if (j && j.version) return j;
-      return ksuExec('curl -sS --max-time 15 -H "Accept: application/vnd.github+json" https://api.github.com/repos/Suyaner/cmcc-daily-sign/tags 2>/dev/null').then(function(r2){
-        var a = null;
-        try { a = JSON.parse(r2.stdout); } catch (e) {}
-        if (Array.isArray(a) && a.length && a[0].name) return { version: a[0].name };
-        return null;
+    if (updTimer) { clearInterval(updTimer); updTimer = null; }
+    // 后台进程抓取，避免 ksu.exec 同步阻塞页面（无 VPN 时 raw.githubusercontent 会超时）
+    ksuExec('rm -f /data/adb/cmcc_sign/upd.json /data/adb/cmcc_sign/upd.done');
+    var list = UPDATE_URLS.map(function(u){ return "'" + u + "'"; }).join(' ');
+    ksuExec("( for u in " + list + "; do curl -fsS --connect-timeout 2 --max-time 4 -o /data/adb/cmcc_sign/upd.json \"$u\" 2>/dev/null && break; done; echo 1 > /data/adb/cmcc_sign/upd.done ) >/dev/null 2>&1 &");
+    var ticks = 0;
+    updTimer = setInterval(function(){
+      ticks++;
+      ksuExec('cat /data/adb/cmcc_sign/upd.done 2>/dev/null').then(function(r){
+        if ((r.stdout || '').trim() !== '1') {
+          if (ticks >= 50) {
+            clearInterval(updTimer); updTimer = null;
+            $('latestVer').textContent = '检查失败';
+            if (manual) toast('检查更新失败（网络超时）');
+          }
+          return;
+        }
+        clearInterval(updTimer); updTimer = null;
+        ksuExec('cat /data/adb/cmcc_sign/upd.json 2>/dev/null').then(function(r2){
+          var j = null;
+          try { j = JSON.parse(r2.stdout); } catch (e) {}
+          if (!j || !j.version) {
+            $('latestVer').textContent = '检查失败';
+            if (manual) toast('检查更新失败');
+            return;
+          }
+          latestVersion = String(j.version).replace(/^v/i, '');
+          latestUrl = j.zipUrl || '';
+          var c = cmpVer(latestVersion, currentVersion);
+          $('latestVer').textContent = 'v' + latestVersion + (c > 0 ? '（有新版本）' : (c === 0 ? '（已是最新）' : ''));
+          $('btnDownload').style.display = c > 0 ? '' : 'none';
+          if (manual) toast(c > 0 ? ('发现新版本 v' + latestVersion) : '已是最新版本');
+        });
       });
-    }).then(function(j){
-      if (!j || !j.version) {
-        $('latestVer').textContent = '检查失败';
-        if (manual) toast('检查更新失败（网络）');
-        return;
-      }
-      latestVersion = String(j.version).replace(/^v/i, '');
-      latestUrl = j.zipUrl || '';
-      var c = cmpVer(latestVersion, currentVersion);
-      $('latestVer').textContent = 'v' + latestVersion + (c > 0 ? '（有新版本）' : (c === 0 ? '（已是最新）' : ''));
-      $('btnDownload').style.display = c > 0 ? '' : 'none';
-      if (manual) toast(c > 0 ? ('发现新版本 v' + latestVersion) : '已是最新版本');
-    });
+    }, 500);
   }
 
   function openUpdate(){
@@ -346,7 +367,7 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
     if (typeof ksu === 'undefined') {
       toast('请在 KernelSU 管理器中打开此页面');
     }
-    loadConfig().then(function(){ return Promise.all([loadStatus(), loadLog(), loadVersion()]); }).then(function(){ return checkUpdate(false); });
+    loadConfig().then(function(){ return Promise.all([loadStatus(), loadLog(), loadVersion()]); }).then(function(){ setTimeout(function(){ checkUpdate(false); }, 400); });
     setInterval(function(){
       if (!busy) loadStatus();
     }, 3000);

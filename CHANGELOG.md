@@ -1,5 +1,11 @@
 # 更新日志
 
+## v1.0.3
+
+- 修复不挂 VPN 时配置面板打不开：页面打开时不再同步请求 GitHub（KernelSU 的 `ksu.exec` 是同步阻塞调用，原自动检查会卡住首屏约 15 秒）
+- 更新检测改为后台进程抓取 + 轮询结果，并改用无需 VPN 的镜像（gh-proxy / ghproxy / jsDelivr），raw.githubusercontent 作为最后后备
+- `module.prop` 的 `updateJson` 与 `update.json` 的 `zipUrl` / `changelog` 改为可直连镜像
+
 ## v1.0.2
 
 - 新增 GitHub 更新检测：WebUI 内可检查最新版本；`module.prop` 增加 `updateJson`，KernelSU 管理器可提示更新

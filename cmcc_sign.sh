@@ -12,6 +12,9 @@ case "$1" in
       set_status last_refresh_result "ok"
       if sso_login; then
         set_status login_status "valid"
+      elif app_launch_refresh; then
+        set_status login_status "valid"
+        log "refresh: login refreshed via app launch"
       else
         set_status login_status "invalid"
         log "refresh: sso check fail ($SSO_MSG)"
@@ -29,6 +32,10 @@ case "$1" in
   check)
     ts=$($DATE +%s)
     if sso_login; then
+      set_status login_status "valid"
+      set_status login_checked "$ts"
+      exit 0
+    elif app_launch_refresh; then
       set_status login_status "valid"
       set_status login_checked "$ts"
       exit 0
@@ -51,11 +58,13 @@ case "$1" in
       exit 1
     fi
     if ! sso_login; then
-      set_status last_sign_result "sso fail"
-      set_status login_status "invalid"
-      set_status login_checked "$ts"
-      log "sign: sso fail ($SSO_MSG)"
-      exit 1
+      if ! app_launch_refresh; then
+        set_status last_sign_result "sso fail"
+        set_status login_status "invalid"
+        set_status login_checked "$ts"
+        log "sign: sso fail ($SSO_MSG)"
+        exit 1
+      fi
     fi
     set_status login_status "valid"
     set_status login_checked "$ts"

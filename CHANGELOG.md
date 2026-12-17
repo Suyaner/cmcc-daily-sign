@@ -1,5 +1,13 @@
 # 更新日志
 
+## v1.0.11
+
+- 修复「登录还是会过期」：WebView 会话（JSESSIONID/UID/ticketID）只能由 App 内 H5 页面自动登录刷新，单靠 `MyAuthService` 无法续期
+  - 当 SSO 校验失败且**屏幕已熄灭**时，`refresh` / `sign` / `check` 自动启动 App 主界面（`StartPageActivity`，约 40 秒）触发 H5 自动登录，重新提取 cookie → SSO 校验 → `am force-stop` 结束 App
+  - 屏幕亮着时不会启动 App，避免打断用户；等屏幕熄灭后由下一轮守护自动补做
+  - 若启动过程中把屏幕点亮，会自动 `input keyevent 26` 关屏
+- 白天屏幕常亮期间登录状态可能显示无效（属正常，不打扰用户）；熄屏后会自动恢复
+
 ## v1.0.10
 
 - 修复 v1.0.9 的 shell 引号错误（`"provinceCode":"$PROVINCE"` 未展开成变量值，导致仍被判省份不合法）；现在 `provinceCode/cityCode` 正确取 `config.sh` 的 `PROVINCE/CITY`（默认 471/0471）

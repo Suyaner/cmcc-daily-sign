@@ -80,6 +80,29 @@ extract_cookie() {
   return 0
 }
 
+screen_on() {
+  dumpsys power 2>/dev/null | grep -q 'mWakefulness=Awake'
+}
+
+# 屏幕熄灭时，启动 App 主界面让 H5 自动登录刷新 WebView cookie（约 40 秒），成功后提取会话并 SSO 校验
+# 屏幕亮着时不做（避免打开 App 打断用户）；结束会 force-stop App
+app_launch_refresh() {
+  if screen_on; then return 1; fi
+  am start -n $PKG/com.mc10086.cmcc.base.StartPageActivity >/dev/null 2>&1
+  i=0
+  ok=1
+  while [ $i -lt 14 ]; do
+    sleep 5
+    i=$((i+1))
+    if extract_cookie && sso_login; then ok=0; break; fi
+  done
+  if screen_on; then
+    input keyevent 26 >/dev/null 2>&1
+  fi
+  am force-stop $PKG >/dev/null 2>&1
+  return $ok
+}
+
 # 后台静默刷新会话：启动 MyAuthService（无界面）→ 提取 cookie → 非前台则 force-stop
 refresh_session() {
   cmd deviceidle whitelist +$PKG >/dev/null 2>&1

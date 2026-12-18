@@ -3,48 +3,43 @@
 SCRIPT_DIR=$(dirname "$0")
 . "$SCRIPT_DIR/common.sh"
 
+# 尝试 SSO 校验；失败则（仅屏幕熄灭时）拉起 App 主界面刷新 WebView 会话再校验
+ensure_login() {
+  if sso_login; then return 0; fi
+  if app_launch_refresh; then return 0; fi
+  return 1
+}
+
 case "$1" in
   refresh)
     load_config
     ts=$($DATE +%s)
-    if refresh_session; then
+    if refresh_session && ensure_login; then
+      set_status login_status "valid"
       set_status last_refresh "$ts"
       set_status last_refresh_result "ok"
-      if sso_login; then
-        set_status login_status "valid"
-      elif app_launch_refresh; then
-        set_status login_status "valid"
-        log "refresh: login refreshed via app launch"
-      else
-        set_status login_status "invalid"
-        log "refresh: sso check fail ($SSO_MSG)"
-      fi
       set_status login_checked "$ts"
       exit 0
-    else
-      set_status last_refresh "$ts"
-      set_status last_refresh_result "fail"
-      log "refresh: session refresh failed"
-      exit 1
     fi
+    set_status login_status "invalid"
+    set_status last_refresh "$ts"
+    set_status last_refresh_result "fail"
+    set_status login_checked "$ts"
+    log "refresh: login refresh failed ($SSO_MSG)"
+    exit 1
     ;;
 
   check)
     ts=$($DATE +%s)
-    if sso_login; then
+    if ensure_login; then
       set_status login_status "valid"
       set_status login_checked "$ts"
       exit 0
-    elif app_launch_refresh; then
-      set_status login_status "valid"
-      set_status login_checked "$ts"
-      exit 0
-    else
-      set_status login_status "invalid"
-      set_status login_checked "$ts"
-      log "check: login invalid ($SSO_MSG)"
-      exit 1
     fi
+    set_status login_status "invalid"
+    set_status login_checked "$ts"
+    log "check: login invalid ($SSO_MSG)"
+    exit 1
     ;;
 
   sign)
@@ -52,19 +47,12 @@ case "$1" in
     ts=$($DATE +%s)
     d=$($DATE +%Y%m%d)
     set_status last_sign_ts "$ts"
-    if ! refresh_session; then
-      set_status last_sign_result "refresh failed"
-      log "sign: refresh failed $d"
+    if ! ensure_login; then
+      set_status last_sign_result "sso fail"
+      set_status login_status "invalid"
+      set_status login_checked "$ts"
+      log "sign: login failed ($SSO_MSG)"
       exit 1
-    fi
-    if ! sso_login; then
-      if ! app_launch_refresh; then
-        set_status last_sign_result "sso fail"
-        set_status login_status "invalid"
-        set_status login_checked "$ts"
-        log "sign: sso fail ($SSO_MSG)"
-        exit 1
-      fi
     fi
     set_status login_status "valid"
     set_status login_checked "$ts"

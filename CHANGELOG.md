@@ -1,5 +1,12 @@
 # 更新日志
 
+## v1.0.12
+
+- 修复「session refresh failed（cookie 提取失败）」后不走 App 拉起流程：`refresh / check / sign` 改为统一 `ensure_login()`，只要 SSO 校验失败（无论 Cookie 提取失败还是会话过期）都在**屏幕熄灭**时自动拉起 App 主界面刷新 WebView 会话
+- 拉起前先检查 `/data/user/0/.../Cookies` 可读；设备重启后未解锁（CE 存储锁定）时直接跳过，不空等
+- 拉起 App 刷新成功会写日志 `app launch: webview session refreshed`
+- 说明：重启后需至少解锁一次屏幕，守护才能读到 App 数据；屏亮时不拉起 App（不打扰），熄屏后自动补
+
 ## v1.0.11
 
 - 修复「登录还是会过期」：WebView 会话（JSESSIONID/UID/ticketID）只能由 App 内 H5 页面自动登录刷新，单靠 `MyAuthService` 无法续期

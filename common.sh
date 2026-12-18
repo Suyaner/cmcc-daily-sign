@@ -88,6 +88,7 @@ screen_on() {
 # 屏幕亮着时不做（避免打开 App 打断用户）；结束会 force-stop App
 app_launch_refresh() {
   if screen_on; then return 1; fi
+  [ -r "$DB" ] || return 1
   am start -n $PKG/com.mc10086.cmcc.base.StartPageActivity >/dev/null 2>&1
   i=0
   ok=1
@@ -100,6 +101,9 @@ app_launch_refresh() {
     input keyevent 26 >/dev/null 2>&1
   fi
   am force-stop $PKG >/dev/null 2>&1
+  if [ $ok -eq 0 ]; then
+    log "app launch: webview session refreshed"
+  fi
   return $ok
 }
 

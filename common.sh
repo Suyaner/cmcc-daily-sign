@@ -90,14 +90,15 @@ keyguard_showing() {
 ui_tap_refresh() {
   if ! screen_on || keyguard_showing; then return 1; fi
   am start -n $PKG/com.mc10086.cmcc.base.StartPageActivity >/dev/null 2>&1
-  sleep 6
-  uiautomator dump --compressed /data/local/tmp/.cmcc_ui.xml >/dev/null 2>&1
-  node=$(grep -o '<node[^>]*text="天天领奖"[^>]*>' /data/local/tmp/.cmcc_ui.xml 2>/dev/null | head -1)
-  if [ -z "$node" ]; then
-    sleep 3
+  node=""
+  i=0
+  while [ $i -lt 8 ]; do
+    sleep 2
     uiautomator dump --compressed /data/local/tmp/.cmcc_ui.xml >/dev/null 2>&1
     node=$(grep -o '<node[^>]*text="天天领奖"[^>]*>' /data/local/tmp/.cmcc_ui.xml 2>/dev/null | head -1)
-  fi
+    [ -n "$node" ] && break
+    i=$((i+1))
+  done
   ok=1
   b=$(printf '%s' "$node" | $SED -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')
   if [ -n "$b" ]; then

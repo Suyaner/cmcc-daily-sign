@@ -1,5 +1,9 @@
 # 更新日志
 
+## v1.0.15
+
+- 自动 UI 刷新更稳：打开 App 首页后轮询 uiautomator dump 最多 16 秒，等首页出现「天天领奖」入口再点击（冷启动慢时不再直接失败）
+
 ## v1.0.14
 
 - 新增自动 UI 操作：登录失效时，若**屏幕亮着且未锁屏**，模块自动打开 App 首页 → 用 uiautomator 找到「天天领奖」入口 → input tap 点进去 → H5 页触发重新登录刷新 cookie → SSO 校验 → force-stop App

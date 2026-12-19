@@ -7,7 +7,8 @@ SCRIPT_DIR=$(dirname "$0")
 ensure_login() {
   if sso_login; then return 0; fi
   if app_launch_refresh; then return 0; fi
-  if ui_tap_refresh; then return 0; fi
+  # 自动点击 App 入口（会亮屏/弹出 App）默认关闭，仅当你显式设置 ALLOW_UI_TAP=1 时启用
+  if [ "$ALLOW_UI_TAP" = "1" ] && ui_tap_refresh; then return 0; fi
   return 1
 }
 

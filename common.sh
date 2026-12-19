@@ -103,6 +103,8 @@ app_launch_refresh() {
   am force-stop $PKG >/dev/null 2>&1
   if [ $ok -eq 0 ]; then
     log "app launch: webview session refreshed"
+  else
+    log "app launch: refresh timeout (screen off, no new cookie in 70s)"
   fi
   return $ok
 }

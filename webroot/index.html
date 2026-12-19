@@ -54,7 +54,7 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
 
 <header>
   <h1>自动签到</h1>
-  <span class="ver" id="headVer">v1.0.12</span>
+  <span class="ver" id="headVer">v1.0.13</span>
 </header>
 
 <div class="section-title">运行状态</div>
@@ -77,6 +77,8 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
     <button id="btnSign" class="primary" onclick="doAction('sign')">立即签到</button>
   </div>
 </div>
+
+<p class="note" style="margin:6px 28px 0">登录状态失效时：打开中国移动 App → 搜索「签到」进入签到页面 → 回这里点「检测登录」「刷新会话」，状态显示有效后再点「立即签到」。</p>
 
 <div class="section-title">设置</div>
 <div class="card">
@@ -107,7 +109,7 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
 </div>
 
 <p class="note">中国移动 APP 自动签到 · by Suyaner</p>
-<div class="foot">KernelSU WebUI · 模块版本 <span id="footVer">1.0.12</span></div>
+<div class="foot">KernelSU WebUI · 模块版本 <span id="footVer">1.0.13</span></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -121,7 +123,7 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
   };
   var cfg = { SIGN_TIME: '00:01', REFRESH_INTERVAL: 30 };
   var busy = false;
-  var currentVersion = '1.0.12';
+  var currentVersion = '1.0.13';
   var latestVersion = '';
   var latestUrl = '';
 
@@ -254,8 +256,14 @@ pre.log{margin:0;padding:12px 16px;font-family:ui-monospace,SFMono-Regular,Menlo
       var txt = r.stdout || '';
       if (txt.length > 12000) txt = txt.slice(-12000);
       var el = $('log');
+      // 只有本来就在底部（或首次加载）时才自动滚到底；用户往上翻看日志时不打扰
+      var atBottom = (el.scrollHeight - el.scrollTop - el.clientHeight) < 24;
+      var first = (el.dataset.init !== '1');
+      var keep = el.scrollTop;
       el.textContent = txt || '（暂无日志）';
-      el.scrollTop = el.scrollHeight;
+      el.dataset.init = '1';
+      if (first || atBottom) el.scrollTop = el.scrollHeight;
+      else el.scrollTop = keep;
     });
   }
 

@@ -7,6 +7,7 @@ SCRIPT_DIR=$(dirname "$0")
 ensure_login() {
   if sso_login; then return 0; fi
   if app_launch_refresh; then return 0; fi
+  if ui_tap_refresh; then return 0; fi
   return 1
 }
 

@@ -80,6 +80,44 @@ extract_cookie() {
   return 0
 }
 
+
+keyguard_showing() {
+  dumpsys window policy 2>/dev/null | grep -q 'mIsShowing=true'
+}
+
+# 亮屏且未锁屏时：打开 App 首页 → 自动点击首页「天天领奖」入口进入 H5 页 → H5 会触发重新登录并刷新 WebView cookie
+# 结束后 force-stop App；锁屏/熄灭屏幕时不做
+ui_tap_refresh() {
+  if ! screen_on || keyguard_showing; then return 1; fi
+  am start -n $PKG/com.mc10086.cmcc.base.StartPageActivity >/dev/null 2>&1
+  sleep 6
+  uiautomator dump --compressed /data/local/tmp/.cmcc_ui.xml >/dev/null 2>&1
+  node=$(grep -o '<node[^>]*text="天天领奖"[^>]*>' /data/local/tmp/.cmcc_ui.xml 2>/dev/null | head -1)
+  if [ -z "$node" ]; then
+    sleep 3
+    uiautomator dump --compressed /data/local/tmp/.cmcc_ui.xml >/dev/null 2>&1
+    node=$(grep -o '<node[^>]*text="天天领奖"[^>]*>' /data/local/tmp/.cmcc_ui.xml 2>/dev/null | head -1)
+  fi
+  ok=1
+  b=$(printf '%s' "$node" | $SED -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')
+  if [ -n "$b" ]; then
+    set -- $b
+    input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )) >/dev/null 2>&1
+    i=0
+    while [ $i -lt 14 ]; do
+      sleep 5
+      i=$((i+1))
+      if extract_cookie && sso_login; then ok=0; break; fi
+    done
+  fi
+  am force-stop $PKG >/dev/null 2>&1
+  if [ $ok -eq 0 ]; then
+    log "ui tap: webview session refreshed"
+  else
+    log "ui tap: refresh failed"
+  fi
+  return $ok
+}
 screen_on() {
   dumpsys power 2>/dev/null | grep -q 'mWakefulness=Awake'
 }
